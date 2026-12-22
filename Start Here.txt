@@ -1,0 +1,99 @@
+InkLink 1.0   /   Paperlike 13K Mac edition   /   Apple silicon
+
+FIRST CONNECTION
+
+1. Quit PaperLikeClient completely, including any menu bar item. Keep it
+   available until you have seen InkLink work. Disconnect other USB serial
+   adapters for the first test. Connect the powered 13K using your known
+   working USB-C cable and Mac port. Allow the USB accessory if prompted.
+
+2. Open InkLink.app from the unzipped folder. You can move it to Applications
+   if you want to keep it. There is no installer. The app is ad hoc signed.
+   Apple has not verified its developer or notarized the app. If macOS blocks
+   it and you trust the download, after the first attempt use System Settings
+   → Privacy & Security → Open Anyway for InkLink. Alternatively, build
+   locally from the included source as described below.
+
+3. Check that the 13K is your only USB serial adapter. Click Connect.
+   The first attempt usually takes about a second. Check the panel for a live
+   picture. A serial reply alone cannot confirm the picture. If there is
+   no identification reply, Try wake sends the wake message first. Use
+   this option only if you know the adapter belongs to the 13K.
+
+4. Click Hide or close the window. Keep InkLink running. Click 13K in the
+   menu bar to reopen the window, copy a report or quit. After the monitor
+   reports a 13K model, InkLink remembers its serial port and reconnects
+   automatically there while running. A different port may need Connect.
+   If desired, add InkLink.app yourself under System Settings → General →
+   Login Items & Extensions → Open at Login. Avoid running both clients.
+
+READING THE TWO STATUS LINES
+
+USB control
+• Adapter not found — Check power, accessory approval and the cable. Try
+  reconnecting directly to the Mac while it is unlocked. This build looks
+  for the CH340 (USB 1A86:7523). Another adapter revision may need support.
+• No serial port — The USB chip appears but macOS has no matching callout
+  port. A keepalive cannot be sent yet.
+• Serial error — Quit the other client and any serial utility, then retry.
+• Keepalive sent — The controller answered a query or a wake request and
+  InkLink is writing the keepalive. “Acknowledged” means it has seen a
+  0xF0/0x20 reply during the session. Some firmware may not acknowledge.
+
+Mac video
+• This is a separate macOS display check. InkLink estimates a 13K match
+  from the display name or 3200 × 2400 pixel mode. Scaling, mirroring and
+  other monitors can affect the result. Verify the actual panel.
+• If USB responds and no video appears, give macOS a few seconds. Check
+  System Settings → Displays. Hold Option to reveal Detect Displays.
+  Try one unplug/replug with only InkLink running. If the screen still
+  shows the disconnected image or flickers, quit InkLink and use your
+  previous setup. Save the Copy report text before quitting for diagnosis.
+  It contains the OS version, USB status, response values, packet counts
+  and display status, with no screen content, paths or serial numbers.
+
+SCOPE AND PRIVACY
+
+This is an independent experimental utility. It has no network code and
+installs no driver, system extension, launch agent or bundled vendor code.
+It requires no administrator, Accessibility or Screen Recording privileges.
+It never changes resolution, refresh rate, color, dithering, desktop or
+keyboard settings. The original client also adjusts GPU dithering. This
+omission may affect the picture on some panels. InkLink cannot create
+a missing USB-C video signal. Quit stops the keepalive and closes the port.
+
+A CH340 is a generic USB serial chip. The remembered path can be reused by
+another adapter. Quit InkLink before substituting unrelated serial hardware.
+With multiple matching ports it waits. To forget the remembered port, quit
+and run this command in Terminal:
+    defaults delete local.inklink.panel13k ConfirmedPort
+To remove InkLink, quit and delete the app. Remove any login item you added.
+
+SOURCE AND TESTS
+
+Source/main.m uses AppKit, CoreGraphics and IOKit. Source/link.c handles
+the serial exchange at 115200 8N1. It queries 0A 10 and 0A 13, then sends
+20 01 every two seconds. Only model replies 01 and 02 qualify for saved
+reconnection. When no model arrives, firmware 10, 11, 30 or 31 can qualify
+for the current session. Try wake also accepts a wake acknowledgment.
+No display settings or other commands are sent.
+
+The app was cross-compiled for arm64 on Linux with Zig cc 0.14.1 using
+macOS SDK headers and ad hoc signed with rcodesign. It has not been run on
+a Mac or physical 13K. The simulator exercises serial I/O, not AppKit,
+IOKit, Gatekeeper, the USB-C video link or the real monitor.
+
+To build on the Mac, use Apple's Command Line Tools (xcode-select --install
+if needed). In Terminal type cd followed by a space, drag the Source folder
+into Terminal and press Return. Run:
+    /bin/sh build.sh
+Finder will show your locally compiled copy in a new build folder.
+Optional serial simulation with Python 3 and a C compiler:
+    python3 test.py
+
+Protocol observations from the supplied Paperlike Client V2.0.3 package
+were cross-checked with public hardware notes from these projects:
+https://github.com/mw56/13k-eink-control
+https://github.com/xenide/dasung-eink-controller
+
+InkLink is unaffiliated with DASUNG.
